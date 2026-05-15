@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===== 기본 스타일 ===== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', 'Pretendard', system-ui, -apple-system, sans-serif;
+  background-color: #f8fafc;
+  color: #1e293b;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ===== 스크롤바 커스텀 ===== */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ===== 커스텀 컴포넌트 스타일 ===== */
+
+@layer components {
+  /* 카드 공통 스타일 */
+  .card {
+    @apply bg-white rounded-2xl shadow-card transition-all duration-300 hover:shadow-card-hover;
+  }
+
+  /* 버튼 공통 스타일 */
+  .btn-primary {
+    @apply px-6 py-2.5 bg-gradient-to-r from-agree-500 to-agree-600 text-white rounded-xl font-medium
+           transition-all duration-200 hover:from-agree-600 hover:to-agree-700 hover:shadow-lg
+           active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-agree {
+    @apply px-6 py-2.5 bg-gradient-to-r from-agree-400 to-agree-600 text-white rounded-xl font-medium
+           transition-all duration-200 hover:from-agree-500 hover:to-agree-700 hover:shadow-lg
+           active:scale-[0.98];
+  }
+
+  .btn-disagree {
+    @apply px-6 py-2.5 bg-gradient-to-r from-disagree-400 to-disagree-600 text-white rounded-xl font-medium
+           transition-all duration-200 hover:from-disagree-500 hover:to-disagree-700 hover:shadow-lg
+           active:scale-[0.98];
+  }
+
+  .btn-outline {
+    @apply px-6 py-2.5 border-2 border-slate-200 text-slate-600 rounded-xl font-medium
+           transition-all duration-200 hover:border-slate-300 hover:bg-slate-50
+           active:scale-[0.98];
+  }
+
+  .btn-danger {
+    @apply px-6 py-2.5 bg-gradient-to-r from-danger-500 to-danger-600 text-white rounded-xl font-medium
+           transition-all duration-200 hover:from-danger-600 hover:to-red-700 hover:shadow-lg
+           active:scale-[0.98];
+  }
+
+  .btn-success {
+    @apply px-6 py-2.5 bg-gradient-to-r from-success-500 to-success-600 text-white rounded-xl font-medium
+           transition-all duration-200 hover:from-success-600 hover:to-green-700 hover:shadow-lg
+           active:scale-[0.98];
+  }
+
+  /* 입력 필드 */
+  .input-field {
+    @apply w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700
+           placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-agree-500/30
+           focus:border-agree-500 transition-all duration-200;
+  }
+
+  /* 페이지 컨테이너 */
+  .page-container {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8;
+  }
+
+  /* 섹션 제목 */
+  .section-title {
+    @apply text-2xl font-bold text-slate-800 mb-6;
+  }
+}
+
+/* ===== 애니메이션 ===== */
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+/* ===== 투표 비율 바 ===== */
+.vote-bar {
+  @apply h-3 rounded-full overflow-hidden bg-slate-100;
+}
+
+.vote-bar-agree {
+  @apply h-full bg-gradient-to-r from-agree-400 to-agree-500 rounded-full transition-all duration-500;
+}
+
+.vote-bar-disagree {
+  @apply h-full bg-gradient-to-r from-disagree-400 to-disagree-500 rounded-full transition-all duration-500;
+}
+
+/* ===== HOT 배지 ===== */
+.hot-badge {
+  @apply inline-flex items-center gap-1 px-2.5 py-1 bg-gradient-to-r from-hot-500 to-hot-600
+         text-white text-xs font-bold rounded-full animate-pulse-soft;
+}

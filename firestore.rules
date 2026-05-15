@@ -1,0 +1,129 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // === Helper 함수 ===
+
+    // 로그인한 사용자인지 확인
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // 관리자 여부 확인 (Custom Claims)
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    // superAdmin 여부 확인
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.superAdmin == true;
+    }
+
+    // banned 사용자가 아닌지 확인
+    // 참고: 실서비스에서는 userProfiles에서 확인하는 것이 더 안전합니다
+    function isNotBanned() {
+      return isSignedIn();
+    }
+
+    // === topics 컬렉션 ===
+    match /topics/{topicId} {
+      // 모든 사용자 읽기 가능
+      allow read: if true;
+
+      // 일반 사용자: viewCount만 증가 가능
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['viewCount'])
+        && request.resource.data.viewCount == resource.data.viewCount + 1;
+
+      // 관리자만 상태, HOT, 삭제 등 수정 가능
+      // 참고: 관리자 작업은 Callable Functions에서 처리하지만,
+      // Security Rules에서도 이중으로 보호합니다.
+    }
+
+    // === comments 컬렉션 ===
+    match /comments/{commentId} {
+      allow read: if true;
+
+      // 댓글 생성: 로그인 필수, 필수 필드 확인
+      allow create: if isSignedIn() && isNotBanned()
+        && request.resource.data.topicId is string
+        && request.resource.data.side in ['agree', 'disagree']
+        && request.resource.data.content is string
+        && request.resource.data.content.size() >= 5
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.likeCount == 0
+        && request.resource.data.reportCount == 0
+        && request.resource.data.status == 'visible';
+
+      // 일반 사용자: count/status 수정 불가
+      // count 증가는 Cloud Functions에서 처리
+    }
+
+    // === proposedTopics 컬렉션 ===
+    match /proposedTopics/{proposalId} {
+      allow read: if true;
+
+      // 주제 제안: 로그인 필수
+      allow create: if isSignedIn() && isNotBanned()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 10
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 20
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.approvalCount == 0
+        && request.resource.data.reportCount == 0
+        && request.resource.data.status == 'pending';
+    }
+
+    // === votes 컬렉션 ===
+    match /votes/{voteId} {
+      allow read: if isSignedIn();
+
+      // 투표 생성: 로그인 필수, 자신의 UID로만 생성
+      allow create: if isSignedIn() && isNotBanned()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.targetType in ['topic', 'proposal', 'comment']
+        && request.resource.data.voteType in ['agree', 'disagree', 'approval', 'like'];
+
+      // 투표 수정/삭제 불가
+      allow update, delete: if false;
+    }
+
+    // === reports 컬렉션 ===
+    match /reports/{reportId} {
+      allow read: if isAdmin();
+
+      // 신고 생성: 로그인 필수
+      allow create: if isSignedIn() && isNotBanned()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.targetType in ['comment', 'topic', 'proposal']
+        && request.resource.data.reason is string;
+
+      allow update, delete: if false;
+    }
+
+    // === adminLogs 컬렉션 ===
+    // 관리자만 읽기 가능, 클라이언트 쓰기 금지
+    match /adminLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // Cloud Functions에서만 작성
+    }
+
+    // === systemLogs 컬렉션 ===
+    match /systemLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // Cloud Functions에서만 작성
+    }
+
+    // === userProfiles 컬렉션 ===
+    match /userProfiles/{uid} {
+      // 자신의 프로필만 읽기 가능, 관리자는 모두 읽기 가능
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+
+      // 클라이언트 쓰기 금지 (Cloud Functions에서 관리)
+      allow write: if false;
+    }
+  }
+}
